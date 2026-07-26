@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "KP Stellar — Moon & Nakshatra Tracker"
+version = "1.0.0"
+id = "artifacts/kp-stellar"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 25697
+
+[services.development]
+run = "pnpm --filter @workspace/kp-stellar run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/kp-stellar", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/kp-stellar/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25697"
+BASE_PATH = "/"
