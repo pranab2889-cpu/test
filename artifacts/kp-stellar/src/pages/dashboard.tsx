@@ -361,6 +361,11 @@ export default function Dashboard() {
                     <span>Le</span><span>Vi</span><span>Li</span><span>Sc</span>
                     <span>Sg</span><span>Cp</span><span>Aq</span><span>Pi</span>
                   </div>
+                  <div className="flex justify-between text-[9px] text-amber-400/60 font-mono mt-0.5">
+                    <span>Mesh</span><span>Vrishabh</span><span>Mithun</span><span>Kark</span>
+                    <span>Simha</span><span>Kanya</span><span>Tula</span><span>Vrischik</span>
+                    <span>Dhanu</span><span>Makar</span><span>Kumbh</span><span>Meen</span>
+                  </div>
                 </div>
               )}
             </div>
@@ -399,7 +404,7 @@ export default function Dashboard() {
                     <div className="flex items-center gap-2 mt-1.5">
                       <span className="kp-label">Lord</span>
                       <span className="font-mono text-sm text-amber-400 font-bold" data-testid="nakshatra-lord">
-                        {kpData.position.nakshatraLord} — {PLANET_FULL[kpData.position.nakshatraLord]}
+                        {PLANET_FULL[kpData.position.nakshatraLord]}
                       </span>
                     </div>
                   </div>
@@ -408,18 +413,16 @@ export default function Dashboard() {
                       <div className="kp-label mb-1">Sub Lord</div>
                       <div className="px-3 py-1.5 rounded border border-[hsl(var(--border))] bg-[hsl(var(--muted))]">
                         <span className="font-mono text-sm font-bold text-foreground" data-testid="sub-lord">
-                          {kpData.position.subLord}
+                          {PLANET_FULL[kpData.position.subLord]}
                         </span>
-                        <span className="text-xs text-muted-foreground ml-1">{PLANET_FULL[kpData.position.subLord]}</span>
                       </div>
                     </div>
                     <div className="text-center">
                       <div className="kp-label mb-1">Sub-Sub Lord</div>
                       <div className="px-3 py-1.5 rounded border border-[hsl(var(--border))] bg-[hsl(var(--muted))]">
                         <span className="font-mono text-sm font-bold text-foreground" data-testid="sub-sub-lord">
-                          {kpData.position.subSubLord}
+                          {PLANET_FULL[kpData.position.subSubLord]}
                         </span>
-                        <span className="text-xs text-muted-foreground ml-1">{PLANET_FULL[kpData.position.subSubLord]}</span>
                       </div>
                     </div>
                   </div>
