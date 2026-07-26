@@ -352,8 +352,8 @@ export function formatIST(date: Date): string {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
-    hour12: false,
-  }) + ' IST';
+    hour12: true,
+  }).replace(/\bam\b/gi, 'AM').replace(/\bpm\b/gi, 'PM') + ' IST';
 }
 
 export function formatISTShort(date: Date): string {
@@ -364,8 +364,8 @@ export function formatISTShort(date: Date): string {
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-    hour12: false,
-  }) + ' IST';
+    hour12: true,
+  }).replace(/\bam\b/gi, 'AM').replace(/\bpm\b/gi, 'PM') + ' IST';
 }
 
 export function formatTimeOnly(date: Date): string {
@@ -374,8 +374,8 @@ export function formatTimeOnly(date: Date): string {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
-    hour12: false,
-  });
+    hour12: true,
+  }).replace(/\bam\b/gi, 'AM').replace(/\bpm\b/gi, 'PM');
 }
 
 export function formatDateOnly(date: Date): string {

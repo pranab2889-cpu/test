@@ -32,8 +32,8 @@ function formatClockTime(date: Date): string {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
-    hour12: false,
-  });
+    hour12: true,
+  }).replace(/\bam\b/gi, 'AM').replace(/\bpm\b/gi, 'PM');
 }
 
 function getProgress(current: number, start: number, end: number): number {
