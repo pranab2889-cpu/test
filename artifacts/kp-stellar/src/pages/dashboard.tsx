@@ -140,7 +140,6 @@ function TimingRow({
           </div>
         </div>
       </div>
-      <ProgressBar progress={progress} label={progressLabel} />
     </div>
   );
 }
@@ -356,15 +355,10 @@ export default function Dashboard() {
                       );
                     })}
                   </div>
-                  <div className="flex justify-between text-[9px] text-muted-foreground font-mono">
-                    <span>Ar</span><span>Ta</span><span>Ge</span><span>Ca</span>
-                    <span>Le</span><span>Vi</span><span>Li</span><span>Sc</span>
-                    <span>Sg</span><span>Cp</span><span>Aq</span><span>Pi</span>
-                  </div>
-                  <div className="flex justify-between text-[9px] text-amber-400/60 font-mono mt-0.5">
-                    <span>Mesh</span><span>Vrishabh</span><span>Mithun</span><span>Kark</span>
-                    <span>Simha</span><span>Kanya</span><span>Tula</span><span>Vrischik</span>
-                    <span>Dhanu</span><span>Makar</span><span>Kumbh</span><span>Meen</span>
+                  <div className="flex justify-between text-[9px] text-amber-400/70 mt-0.5">
+                    <span>মেষ</span><span>বৃষ</span><span>মিথু</span><span>কর্ক</span>
+                    <span>সিংহ</span><span>কন্যা</span><span>তুলা</span><span>বৃশ্চি</span>
+                    <span>ধনু</span><span>মকর</span><span>কুম্ভ</span><span>মীন</span>
                   </div>
                 </div>
               )}
@@ -426,13 +420,6 @@ export default function Dashboard() {
                       </div>
                     </div>
                   </div>
-                </div>
-
-                {/* Progress bars */}
-                <div className="space-y-2 pt-1">
-                  <ProgressBar progress={nakshatraProgress} label="NK" />
-                  <ProgressBar progress={subProgress} label="SL" />
-                  <ProgressBar progress={subSubProgress} label="SS" />
                 </div>
 
                 {/* Separator */}
