@@ -6,7 +6,6 @@ import {
   type Planet,
   findNextOccurrences,
   type OccurrenceResult,
-  formatIST,
   formatISTShort,
   formatTimeOnly,
   formatDateOnly,
@@ -16,7 +15,7 @@ import {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function formatFullIST(date: Date): string {
+function formatFullDate(date: Date): string {
   return date.toLocaleString('en-IN', {
     timeZone: 'Asia/Kolkata',
     weekday: 'long',
@@ -36,9 +35,12 @@ function formatClockTime(date: Date): string {
   }).replace(/\bam\b/gi, 'AM').replace(/\bpm\b/gi, 'PM');
 }
 
-function getProgress(current: number, start: number, end: number): number {
-  if (end <= start) return 0;
-  return Math.max(0, Math.min(1, (current - start) / (end - start)));
+const RASHI_BENGALI = ['মেষ', 'বৃষ', 'মিথু', 'কর্ক', 'সিংহ', 'কন্যা', 'তুলা', 'বৃশ্চি', 'ধনু', 'মকর', 'কুম্ভ', 'মীন'];
+
+// ─── Skeleton ─────────────────────────────────────────────────────────────────
+
+function Skeleton({ className }: { className?: string }) {
+  return <div className={`shimmer rounded ${className ?? ''}`} />;
 }
 
 // ─── Planet Checkbox ──────────────────────────────────────────────────────────
@@ -54,103 +56,81 @@ function PlanetCheckbox({
 }) {
   return (
     <label
-      className="flex items-center gap-2 cursor-pointer group select-none"
+      className="planet-check"
       data-testid={`checkbox-planet-${planet}`}
+      onClick={() => onChange(planet, !checked)}
     >
-      <div
-        className={`w-4 h-4 rounded border flex items-center justify-center flex-shrink-0 transition-all duration-150 ${
-          checked
-            ? 'bg-amber-400 border-amber-400'
-            : 'border-[hsl(var(--border))] group-hover:border-amber-400/50'
-        }`}
-        onClick={() => onChange(planet, !checked)}
-      >
+      <div className={`planet-check-box ${checked ? 'checked' : ''}`}>
         {checked && (
-          <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
-            <path d="M1 4L3.5 6.5L9 1" stroke="#0a0f1e" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          <svg width="9" height="7" viewBox="0 0 9 7" fill="none">
+            <path d="M1 3.5L3.2 5.8L8 1" stroke="hsl(222,42%,6%)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         )}
       </div>
-      <span className="text-xs font-mono text-foreground/80 group-hover:text-foreground transition-colors">
-        <span className="font-bold text-amber-400/90">{planet}</span>
-        <span className="text-muted-foreground ml-1">{PLANET_FULL[planet]}</span>
+      <span
+        className="text-sm"
+        style={{ fontFamily: 'Space Grotesk, sans-serif', fontWeight: 500, color: 'hsl(218 20% 82%)' }}
+      >
+        {PLANET_FULL[planet]}
       </span>
     </label>
   );
 }
 
-// ─── Progress Arc ─────────────────────────────────────────────────────────────
+// ─── Timing Block ─────────────────────────────────────────────────────────────
 
-function ProgressBar({ progress, label }: { progress: number; label: string }) {
-  return (
-    <div className="flex items-center gap-2">
-      <span className="text-[10px] uppercase tracking-widest text-muted-foreground w-3">{label}</span>
-      <div className="flex-1 h-1 bg-[hsl(var(--muted))] rounded-full overflow-hidden">
-        <div
-          className="h-full rounded-full transition-all duration-1000"
-          style={{
-            width: `${Math.max(1, progress * 100)}%`,
-            background: `linear-gradient(90deg, hsl(42 95% 62%), hsl(42 95% 75%))`,
-          }}
-        />
-      </div>
-      <span className="text-[10px] font-mono text-muted-foreground w-8 text-right">
-        {(progress * 100).toFixed(1)}%
-      </span>
-    </div>
-  );
-}
-
-// ─── Timing Row ───────────────────────────────────────────────────────────────
-
-function TimingRow({
+function TimingBlock({
+  tier,
   label,
   start,
   end,
   remaining,
-  progress,
-  progressLabel,
 }: {
+  tier: 'nakshatra' | 'sub' | 'subsub';
   label: string;
   start: Date;
   end: Date;
   remaining: number;
-  progress: number;
-  progressLabel: string;
 }) {
+  const accentColor = tier === 'nakshatra'
+    ? 'hsl(42 96% 60%)'
+    : tier === 'sub'
+      ? 'hsl(188 72% 50%)'
+      : 'hsl(218 20% 68%)';
+
   return (
-    <div className="space-y-1.5" data-testid={`timing-row-${label.toLowerCase()}`}>
-      <div className="flex items-start gap-3">
-        <span className="kp-label w-20 flex-shrink-0 pt-0.5">{label}</span>
-        <div className="flex-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span className="text-xs font-mono text-foreground/70">
-              {formatISTShort(start)}
-            </span>
-            <span className="text-muted-foreground text-xs">—</span>
-            <span className="text-xs font-mono text-foreground/70">
-              {formatISTShort(end)}
-            </span>
-          </div>
-          <div className="flex items-center gap-2 mt-0.5">
-            <span className="text-[10px] text-muted-foreground">Remaining:</span>
-            <span className="text-xs font-mono text-amber-400" data-testid={`remaining-${label.toLowerCase()}`}>
-              {formatRemaining(remaining)}
-            </span>
-          </div>
-        </div>
+    <div className="timing-block" data-testid={`timing-row-${label.toLowerCase().replace(/\s/g, '-')}`}>
+      <div className="flex items-center justify-between mb-2">
+        <span
+          className="kp-label"
+          style={{ color: accentColor, opacity: 0.8 }}
+        >
+          {label}
+        </span>
+        <span
+          className="kp-value text-xs"
+          style={{ color: accentColor }}
+          data-testid={`remaining-${label.toLowerCase().replace(/\s/g, '-')}`}
+        >
+          {formatRemaining(remaining)} remaining
+        </span>
+      </div>
+      <div className="flex items-center gap-2">
+        <span
+          className="kp-mono text-sm"
+          style={{ color: 'hsl(218 20% 72%)' }}
+        >
+          {formatISTShort(start)}
+        </span>
+        <span style={{ color: 'hsl(218 14% 38%)' }} className="text-xs">—</span>
+        <span
+          className="kp-mono text-sm"
+          style={{ color: 'hsl(218 20% 72%)' }}
+        >
+          {formatISTShort(end)}
+        </span>
       </div>
     </div>
-  );
-}
-
-// ─── Loading Skeleton ─────────────────────────────────────────────────────────
-
-function Skeleton({ className }: { className?: string }) {
-  return (
-    <div
-      className={`shimmer rounded ${className}`}
-    />
   );
 }
 
@@ -159,7 +139,6 @@ function Skeleton({ className }: { className?: string }) {
 export default function Dashboard() {
   const { kpData, loading, error, now } = useKPData();
 
-  // Next Occurrence Finder state
   const [selNk, setSelNk] = useState<Set<Planet>>(new Set());
   const [selSub, setSelSub] = useState<Set<Planet>>(new Set());
   const [selSS, setSelSS] = useState<Set<Planet>>(new Set());
@@ -182,8 +161,6 @@ export default function Dashboard() {
     if (selNk.size === 0 && selSub.size === 0 && selSS.size === 0) return;
     setFinding(true);
     setOccurrences(null);
-
-    // Run in a setTimeout to not block UI
     if (findWorkerRef.current) clearTimeout(findWorkerRef.current);
     findWorkerRef.current = setTimeout(() => {
       const results = findNextOccurrences(
@@ -205,115 +182,160 @@ export default function Dashboard() {
     setOccurrences(null);
   }, []);
 
-  // Compute progress and remaining
   const nowMs = now.getTime();
-  const nakshatraProgress = kpData
-    ? getProgress(kpData.position.siderealLon, kpData.position.nakshatraStart, kpData.position.nakshatraEnd)
-    : 0;
-  const subProgress = kpData
-    ? getProgress(kpData.position.siderealLon, kpData.position.subStart, kpData.position.subEnd)
-    : 0;
-  const subSubProgress = kpData
-    ? getProgress(kpData.position.siderealLon, kpData.position.subSubStart, kpData.position.subSubEnd)
-    : 0;
-
   const nakshatraRemaining = kpData ? Math.max(0, kpData.nakshatraTimes.end.getTime() - nowMs) : 0;
   const subRemaining = kpData ? Math.max(0, kpData.subTimes.end.getTime() - nowMs) : 0;
   const subSubRemaining = kpData ? Math.max(0, kpData.subSubTimes.end.getTime() - nowMs) : 0;
+  const rashiIdx = kpData ? Math.floor(kpData.position.siderealLon / 30) : -1;
+
+  const hasSelection = selNk.size > 0 || selSub.size > 0 || selSS.size > 0;
 
   return (
-    <div className="observatory-bg min-h-[100dvh] relative">
-      {/* Subtle noise overlay */}
-      <div
-        className="fixed inset-0 pointer-events-none z-0"
-        style={{
-          backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 256 256\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'noise\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.9\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23noise)\' opacity=\'0.04\'/%3E%3C/svg%3E")',
-          backgroundRepeat: 'repeat',
-        }}
-      />
-
-      <div className="relative z-10 max-w-6xl mx-auto px-4 py-6 space-y-6">
+    <div className="observatory-bg noise-overlay min-h-[100dvh]">
+      <div className="relative z-10">
 
         {/* ── Header ── */}
-        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full border border-amber-400/40 flex items-center justify-center">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="hsl(42 95% 62%)" strokeWidth="1.5">
-                <circle cx="12" cy="12" r="5" />
-                <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12" />
-              </svg>
-            </div>
-            <div>
-              <h1 className="text-xl font-bold tracking-tight text-foreground" style={{ fontFamily: 'Fraunces, serif' }}>
-                KP Stellar
-              </h1>
-              <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
-                Krishnamurti Paddhati — Real-time Calculator
-              </p>
-            </div>
-          </div>
+        <header className="kp-header sticky top-0 z-50 px-5 py-3">
+          <div className="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
 
-          {/* Live Clock */}
-          <div className="flex flex-col items-start sm:items-end" data-testid="live-clock">
-            <div className="flex items-center gap-2">
-              <div className="w-1.5 h-1.5 rounded-full bg-green-400 pulse-dot" />
-              <span className="text-2xl font-mono font-bold text-amber-400 amber-glow tracking-tight" data-testid="clock-time">
-                {formatClockTime(now)}
-              </span>
-              <span className="text-xs text-muted-foreground font-mono">IST</span>
+            {/* Brand */}
+            <div className="flex items-center gap-3">
+              <div className="relative">
+                {/* Orbital ring icon */}
+                <svg viewBox="0 0 36 36" width="36" height="36" fill="none">
+                  <circle cx="18" cy="18" r="5.5" fill="hsl(42 96% 60% / 0.15)" stroke="hsl(42 96% 60%)" strokeWidth="1.2" />
+                  <circle cx="18" cy="18" r="1.8" fill="hsl(42 96% 60%)" />
+                  <ellipse cx="18" cy="18" rx="15" ry="6.5" stroke="hsl(42 96% 60% / 0.3)" strokeWidth="0.8" />
+                  <ellipse cx="18" cy="18" rx="15" ry="6.5" stroke="hsl(188 72% 50% / 0.2)" strokeWidth="0.8" transform="rotate(60 18 18)" />
+                </svg>
+              </div>
+              <div>
+                <h1
+                  style={{ fontFamily: 'Fraunces, serif', fontWeight: 300, letterSpacing: '-0.01em' }}
+                  className="text-xl text-foreground leading-none"
+                >
+                  KP Stellar
+                </h1>
+                <p className="kp-label mt-0.5" style={{ letterSpacing: '0.14em' }}>
+                  Krishnamurti Paddhati · Real-time
+                </p>
+              </div>
             </div>
-            <span className="text-xs text-muted-foreground mt-0.5" data-testid="clock-date">
-              {formatFullIST(now)}
-            </span>
+
+            {/* Live clock */}
+            <div className="flex flex-col items-start sm:items-end" data-testid="live-clock">
+              <div className="flex items-center gap-2.5">
+                <div className="relative flex-shrink-0">
+                  <div
+                    className="w-2 h-2 rounded-full pulse-dot"
+                    style={{ background: 'hsl(152 62% 44%)' }}
+                  />
+                </div>
+                <span
+                  className="kp-mono text-2xl leading-none amber-glow"
+                  style={{ color: 'hsl(42 96% 60%)', fontWeight: 700 }}
+                  data-testid="clock-time"
+                >
+                  {formatClockTime(now)}
+                </span>
+                <span className="kp-label" style={{ letterSpacing: '0.12em' }}>IST</span>
+              </div>
+              <span
+                className="text-xs mt-1"
+                style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'hsl(218 14% 52%)' }}
+                data-testid="clock-date"
+              >
+                {formatFullDate(now)}
+              </span>
+            </div>
           </div>
         </header>
 
-        {/* Horizontal separator */}
-        <div className="h-px bg-gradient-to-r from-transparent via-border to-transparent opacity-60" />
+        {/* ── Main content ── */}
+        <main className="max-w-6xl mx-auto px-4 py-6 space-y-5">
 
-        {error && (
-          <div className="rounded border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-            Calculation error: {error}. Ensure the astronomy-engine is loaded correctly.
-          </div>
-        )}
+          {error && (
+            <div
+              className="rounded-lg px-4 py-3 text-sm"
+              style={{
+                background: 'hsl(2 68% 52% / 0.1)',
+                border: '1px solid hsl(2 68% 52% / 0.3)',
+                color: 'hsl(2 68% 70%)',
+                fontFamily: 'Space Grotesk, sans-serif',
+              }}
+            >
+              Calculation error: {error}. Ensure the astronomy-engine is loaded correctly.
+            </div>
+          )}
 
-        {/* ── Main grid: Moon + Nakshatra ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+          {/* ── Two-column: Moon + Nakshatra ── */}
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 items-stretch">
 
-          {/* Moon Panel */}
-          <div className="lg:col-span-2 rounded-lg border border-[hsl(var(--card-border))] bg-[hsl(var(--card))] p-5 relative overflow-hidden scan-card">
-            <div className="relative z-10 space-y-5">
+            {/* ── Moon Card ── */}
+            <div className="kp-card lg:col-span-2 p-6 flex flex-col gap-5">
+
               <div className="flex items-center justify-between">
                 <span className="kp-label">Moon Position</span>
-                {loading && <span className="text-[10px] text-muted-foreground animate-pulse">Computing...</span>}
+                {loading && (
+                  <span
+                    className="text-xs animate-pulse"
+                    style={{ color: 'hsl(218 14% 48%)', fontFamily: 'Space Grotesk, sans-serif' }}
+                  >
+                    Computing…
+                  </span>
+                )}
               </div>
 
-              {/* Moon glyph */}
-              <div className="flex items-center gap-4">
+              {/* Rashi + Degree hero */}
+              <div className="flex items-center gap-5">
+                {/* Moon glyph */}
                 <div className="relative flex-shrink-0">
-                  <div className="w-16 h-16 rounded-full border border-amber-400/20 bg-gradient-to-br from-amber-400/10 to-transparent flex items-center justify-center">
-                    <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="hsl(42 95% 62%)" strokeWidth="1">
+                  <div
+                    className="w-14 h-14 rounded-full flex items-center justify-center"
+                    style={{
+                      background: 'radial-gradient(circle at 35% 35%, hsl(42 96% 60% / 0.14), hsl(42 96% 60% / 0.04))',
+                      border: '1px solid hsl(42 96% 60% / 0.2)',
+                      boxShadow: '0 0 24px hsl(42 96% 60% / 0.08)',
+                    }}
+                  >
+                    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="hsl(42 96% 60%)" strokeWidth="1.2">
                       <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
                     </svg>
                   </div>
-                  <div className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-green-400 pulse-dot border border-card" />
+                  {/* Live dot */}
+                  <div
+                    className="pulse-halo absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full"
+                    style={{ background: 'hsl(152 62% 44%)', border: '1.5px solid hsl(222 42% 6%)' }}
+                  />
                 </div>
-                <div>
+
+                {/* Rashi name + degree */}
+                <div className="flex-1 min-w-0">
                   {loading ? (
                     <div className="space-y-2">
-                      <Skeleton className="h-7 w-36" />
-                      <Skeleton className="h-4 w-24" />
+                      <Skeleton className="h-9 w-32" />
+                      <Skeleton className="h-5 w-20" />
                     </div>
                   ) : kpData ? (
                     <>
                       <div
-                        className="text-2xl font-bold text-foreground amber-glow leading-none"
-                        style={{ fontFamily: 'Fraunces, serif' }}
+                        className="amber-glow leading-none"
+                        style={{
+                          fontFamily: 'Fraunces, serif',
+                          fontSize: '2rem',
+                          fontWeight: 300,
+                          color: 'hsl(218 22% 91%)',
+                          letterSpacing: '-0.01em',
+                        }}
                         data-testid="moon-rashi"
                       >
                         {kpData.position.rashi}
                       </div>
-                      <div className="text-base font-mono text-amber-400 mt-1" data-testid="moon-degree">
+                      <div
+                        className="kp-mono mt-1.5 amber-glow-sm"
+                        style={{ fontSize: '1rem', color: 'hsl(42 96% 60%)', fontWeight: 700 }}
+                        data-testid="moon-degree"
+                      >
                         {formatDegrees(kpData.position.rashiDegree)}
                       </div>
                     </>
@@ -325,305 +347,456 @@ export default function Dashboard() {
               <div className="space-y-1">
                 <span className="kp-label">Sidereal Longitude</span>
                 {loading ? (
-                  <Skeleton className="h-5 w-28" />
+                  <Skeleton className="h-4 w-28" />
                 ) : kpData ? (
-                  <div className="font-mono text-sm text-foreground/80" data-testid="moon-sidereal">
+                  <div
+                    className="kp-mono text-sm"
+                    style={{ color: 'hsl(218 20% 60%)' }}
+                    data-testid="moon-sidereal"
+                  >
                     {kpData.position.siderealLon.toFixed(6)}°
                   </div>
                 ) : null}
               </div>
 
-              {/* Rashi index indicator */}
+              {/* Bengali Rashi Strip */}
               {!loading && kpData && (
                 <div className="space-y-1.5">
-                  <span className="kp-label">Zodiac Progress</span>
-                  <div className="flex gap-0.5">
-                    {Array.from({ length: 12 }, (_, i) => {
-                      const rashiIdx = Math.floor(kpData.position.siderealLon / 30);
-                      return (
-                        <div
-                          key={i}
-                          className="flex-1 h-1 rounded-full transition-all"
-                          style={{
-                            background: i === rashiIdx
-                              ? 'hsl(42 95% 62%)'
-                              : i < rashiIdx
-                                ? 'hsl(42 95% 62% / 0.25)'
-                                : 'hsl(var(--muted))',
-                          }}
-                        />
-                      );
-                    })}
-                  </div>
-                  <div className="flex justify-between text-[9px] text-amber-400/70 mt-0.5">
-                    <span>মেষ</span><span>বৃষ</span><span>মিথু</span><span>কর্ক</span>
-                    <span>সিংহ</span><span>কন্যা</span><span>তুলা</span><span>বৃশ্চি</span>
-                    <span>ধনু</span><span>মকর</span><span>কুম্ভ</span><span>মীন</span>
+                  <span className="kp-label">Zodiac</span>
+                  <div className="rashi-strip">
+                    {RASHI_BENGALI.map((name, i) => (
+                      <div
+                        key={i}
+                        className={`rashi-segment ${i === rashiIdx ? 'active' : i < rashiIdx ? 'past' : ''}`}
+                      >
+                        <div className="rashi-pip" />
+                        <span className="rashi-label">{name}</span>
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}
-            </div>
-          </div>
 
-          {/* Nakshatra Panel */}
-          <div className="lg:col-span-3 rounded-lg border border-[hsl(var(--card-border))] bg-[hsl(var(--card))] p-5 space-y-5">
-            {/* Current lords */}
-            <div className="flex items-center justify-between">
-              <span className="kp-label">Current Nakshatra</span>
-              {!loading && kpData && (
-                <span className="text-[10px] font-mono text-muted-foreground">
-                  Updated {formatTimeOnly(kpData.computedAt)}
-                </span>
+              {loading && (
+                <div className="space-y-1.5">
+                  <span className="kp-label">Zodiac</span>
+                  <Skeleton className="h-8 w-full" />
+                </div>
               )}
             </div>
 
-            {loading ? (
-              <div className="space-y-3">
-                <Skeleton className="h-10 w-48" />
-                <Skeleton className="h-6 w-full" />
-                <Skeleton className="h-6 w-3/4" />
+            {/* ── Nakshatra Card ── */}
+            <div className="kp-card lg:col-span-3 p-6 flex flex-col gap-5">
+
+              <div className="flex items-center justify-between">
+                <span className="kp-label">Current Nakshatra</span>
+                {!loading && kpData && (
+                  <span
+                    className="kp-mono text-xs"
+                    style={{ color: 'hsl(218 14% 44%)' }}
+                  >
+                    Updated {formatTimeOnly(kpData.computedAt)}
+                  </span>
+                )}
               </div>
-            ) : kpData ? (
-              <>
-                {/* Nakshatra name + lord */}
-                <div className="flex flex-wrap items-end gap-4">
+
+              {loading ? (
+                <div className="space-y-4">
+                  <Skeleton className="h-14 w-64" />
+                  <div className="flex gap-3">
+                    <Skeleton className="h-16 w-28" />
+                    <Skeleton className="h-16 w-28" />
+                    <Skeleton className="h-16 w-28" />
+                  </div>
+                  <Skeleton className="h-16 w-full" />
+                  <Skeleton className="h-16 w-full" />
+                </div>
+              ) : kpData ? (
+                <>
+                  {/* Nakshatra name — the star of the show */}
                   <div>
                     <div
-                      className="text-3xl font-bold text-foreground leading-none"
-                      style={{ fontFamily: 'Fraunces, serif' }}
+                      style={{
+                        fontFamily: 'Fraunces, serif',
+                        fontSize: 'clamp(2.4rem, 5vw, 3.2rem)',
+                        fontWeight: 300,
+                        color: 'hsl(218 22% 93%)',
+                        letterSpacing: '-0.02em',
+                        lineHeight: 1.05,
+                        textShadow: '0 0 40px hsl(218 22% 93% / 0.12)',
+                      }}
                       data-testid="nakshatra-name"
                     >
                       {kpData.position.nakshatraName}
                     </div>
-                    <div className="flex items-center gap-2 mt-1.5">
-                      <span className="kp-label">Lord</span>
-                      <span className="font-mono text-sm text-amber-400 font-bold" data-testid="nakshatra-lord">
+                  </div>
+
+                  {/* Lords row */}
+                  <div className="grid grid-cols-3 gap-3">
+                    {/* Nakshatra Lord */}
+                    <div className="lord-badge">
+                      <div className="kp-label mb-2">Nakshatra Lord</div>
+                      <div
+                        className="kp-mono text-base amber-glow-sm"
+                        style={{ color: 'hsl(42 96% 60%)', fontWeight: 700 }}
+                        data-testid="nakshatra-lord"
+                      >
                         {PLANET_FULL[kpData.position.nakshatraLord]}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex gap-4">
-                    <div className="text-center">
-                      <div className="kp-label mb-1">Sub Lord</div>
-                      <div className="px-3 py-1.5 rounded border border-[hsl(var(--border))] bg-[hsl(var(--muted))]">
-                        <span className="font-mono text-sm font-bold text-foreground" data-testid="sub-lord">
-                          {PLANET_FULL[kpData.position.subLord]}
-                        </span>
                       </div>
                     </div>
-                    <div className="text-center">
-                      <div className="kp-label mb-1">Sub-Sub Lord</div>
-                      <div className="px-3 py-1.5 rounded border border-[hsl(var(--border))] bg-[hsl(var(--muted))]">
-                        <span className="font-mono text-sm font-bold text-foreground" data-testid="sub-sub-lord">
-                          {PLANET_FULL[kpData.position.subSubLord]}
-                        </span>
+
+                    {/* Sub Lord */}
+                    <div className="lord-badge">
+                      <div className="kp-label mb-2">Sub Lord</div>
+                      <div
+                        className="kp-mono text-base teal-glow"
+                        style={{ color: 'hsl(188 72% 56%)', fontWeight: 700 }}
+                        data-testid="sub-lord"
+                      >
+                        {PLANET_FULL[kpData.position.subLord]}
+                      </div>
+                    </div>
+
+                    {/* Sub-Sub Lord */}
+                    <div className="lord-badge">
+                      <div className="kp-label mb-2">Sub-Sub Lord</div>
+                      <div
+                        className="kp-mono text-base"
+                        style={{ color: 'hsl(218 20% 72%)', fontWeight: 700 }}
+                        data-testid="sub-sub-lord"
+                      >
+                        {PLANET_FULL[kpData.position.subSubLord]}
                       </div>
                     </div>
                   </div>
-                </div>
 
-                {/* Separator */}
-                <div className="h-px bg-gradient-to-r from-transparent via-border to-transparent opacity-40" />
+                  {/* Divider */}
+                  <div className="kp-divider" />
 
-                {/* Timing rows */}
-                <div className="space-y-4">
-                  <TimingRow
-                    label="Nakshatra"
-                    start={kpData.nakshatraTimes.start}
-                    end={kpData.nakshatraTimes.end}
-                    remaining={nakshatraRemaining}
-                    progress={nakshatraProgress}
-                    progressLabel="NK"
-                  />
-                  <div className="h-px bg-border/30" />
-                  <TimingRow
-                    label="Sub"
-                    start={kpData.subTimes.start}
-                    end={kpData.subTimes.end}
-                    remaining={subRemaining}
-                    progress={subProgress}
-                    progressLabel="SL"
-                  />
-                  <div className="h-px bg-border/30" />
-                  <TimingRow
-                    label="Sub-Sub"
-                    start={kpData.subSubTimes.start}
-                    end={kpData.subSubTimes.end}
-                    remaining={subSubRemaining}
-                    progress={subSubProgress}
-                    progressLabel="SS"
-                  />
-                </div>
-              </>
-            ) : null}
-          </div>
-        </div>
-
-        {/* ── Next Occurrence Finder ── */}
-        <div className="rounded-lg border border-[hsl(var(--card-border))] bg-[hsl(var(--card))] p-5 space-y-5">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-base font-semibold text-foreground" style={{ fontFamily: 'Fraunces, serif' }}>
-                Next Occurrence Finder
-              </h2>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Select lords from any combination — finds next 10 matches within 30 days
-              </p>
+                  {/* Timing blocks */}
+                  <div className="space-y-2.5">
+                    <TimingBlock
+                      tier="nakshatra"
+                      label="Nakshatra"
+                      start={kpData.nakshatraTimes.start}
+                      end={kpData.nakshatraTimes.end}
+                      remaining={nakshatraRemaining}
+                    />
+                    <TimingBlock
+                      tier="sub"
+                      label="Sub"
+                      start={kpData.subTimes.start}
+                      end={kpData.subTimes.end}
+                      remaining={subRemaining}
+                    />
+                    <TimingBlock
+                      tier="subsub"
+                      label="Sub-Sub"
+                      start={kpData.subSubTimes.start}
+                      end={kpData.subSubTimes.end}
+                      remaining={subSubRemaining}
+                    />
+                  </div>
+                </>
+              ) : null}
             </div>
-            <button
-              onClick={handleClear}
-              className="text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-1 rounded border border-transparent hover:border-border"
-              data-testid="button-clear"
-            >
-              Clear all
-            </button>
           </div>
 
-          {/* Checkbox columns */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-            {/* Nakshatra Lord */}
-            <div className="space-y-2">
-              <div className="kp-label pb-1 border-b border-border/40">Nakshatra Lord</div>
-              <div className="space-y-2">
-                {PLANETS.map(p => (
-                  <PlanetCheckbox
-                    key={p}
-                    planet={p}
-                    checked={selNk.has(p)}
-                    onChange={togglePlanet(selNk, setSelNk)}
-                  />
-                ))}
+          {/* ── Next Occurrence Finder ── */}
+          <div className="kp-card p-6 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div>
+                <h2
+                  style={{
+                    fontFamily: 'Fraunces, serif',
+                    fontSize: '1.25rem',
+                    fontWeight: 300,
+                    color: 'hsl(218 22% 91%)',
+                    letterSpacing: '-0.01em',
+                  }}
+                >
+                  Next Occurrence Finder
+                </h2>
+                <p
+                  className="text-xs mt-1"
+                  style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'hsl(218 14% 50%)' }}
+                >
+                  Select lords from any combination — finds the next 10 matches within 30 days
+                </p>
               </div>
+              <button
+                onClick={handleClear}
+                className="text-xs self-start transition-colors px-3 py-1.5 rounded"
+                style={{
+                  fontFamily: 'Space Grotesk, sans-serif',
+                  color: 'hsl(218 14% 50%)',
+                  border: '1px solid transparent',
+                }}
+                onMouseEnter={e => {
+                  (e.target as HTMLElement).style.borderColor = 'hsl(222 28% 22%)';
+                  (e.target as HTMLElement).style.color = 'hsl(218 20% 70%)';
+                }}
+                onMouseLeave={e => {
+                  (e.target as HTMLElement).style.borderColor = 'transparent';
+                  (e.target as HTMLElement).style.color = 'hsl(218 14% 50%)';
+                }}
+                data-testid="button-clear"
+              >
+                Clear all
+              </button>
             </div>
 
-            {/* Sub Lord */}
-            <div className="space-y-2">
-              <div className="kp-label pb-1 border-b border-border/40">Sub Lord</div>
-              <div className="space-y-2">
-                {PLANETS.map(p => (
-                  <PlanetCheckbox
-                    key={p}
-                    planet={p}
-                    checked={selSub.has(p)}
-                    onChange={togglePlanet(selSub, setSelSub)}
-                  />
-                ))}
-              </div>
-            </div>
-
-            {/* Sub-Sub Lord */}
-            <div className="space-y-2">
-              <div className="kp-label pb-1 border-b border-border/40">Sub-Sub Lord</div>
-              <div className="space-y-2">
-                {PLANETS.map(p => (
-                  <PlanetCheckbox
-                    key={p}
-                    planet={p}
-                    checked={selSS.has(p)}
-                    onChange={togglePlanet(selSS, setSelSS)}
-                  />
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Find button */}
-          <div className="flex items-center gap-3">
-            <button
-              onClick={handleFind}
-              disabled={finding || (selNk.size === 0 && selSub.size === 0 && selSS.size === 0)}
-              className="px-5 py-2 rounded bg-amber-400 text-[hsl(228,35%,7%)] font-bold text-sm font-mono hover:bg-amber-300 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-              data-testid="button-find-occurrences"
-            >
-              {finding ? 'Computing...' : 'Find Next Occurrences'}
-            </button>
-            {(selNk.size > 0 || selSub.size > 0 || selSS.size > 0) && (
-              <span className="text-xs text-muted-foreground">
-                {selNk.size > 0 && `NK: ${Array.from(selNk).join(', ')}`}
-                {selNk.size > 0 && (selSub.size > 0 || selSS.size > 0) && ' · '}
-                {selSub.size > 0 && `Sub: ${Array.from(selSub).join(', ')}`}
-                {selSub.size > 0 && selSS.size > 0 && ' · '}
-                {selSS.size > 0 && `SS: ${Array.from(selSS).join(', ')}`}
-              </span>
-            )}
-          </div>
-
-          {/* Results */}
-          {finding && (
-            <div className="space-y-2 pt-2">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <Skeleton key={i} className="h-12 w-full" />
-              ))}
-            </div>
-          )}
-
-          {occurrences !== null && !finding && (
-            <div className="pt-2">
-              {occurrences.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground text-sm">
-                  No matching periods found within 30 days for the selected combination.
+            {/* Checkbox columns */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+              {/* Nakshatra Lord column */}
+              <div>
+                <div
+                  className="kp-label pb-2 mb-2"
+                  style={{ borderBottom: '1px solid hsl(222 28% 18%)', color: 'hsl(42 96% 60% / 0.7)' }}
+                >
+                  Nakshatra Lord
                 </div>
-              ) : (
-                <div className="space-y-2">
-                  <div className="text-xs text-muted-foreground pb-1">
-                    {occurrences.length} period{occurrences.length !== 1 ? 's' : ''} found
-                  </div>
-                  {/* Table header */}
-                  <div className="hidden sm:grid sm:grid-cols-12 gap-2 px-3 py-1.5 text-[9px] uppercase tracking-widest text-muted-foreground border-b border-border/40">
-                    <span className="col-span-3">Date</span>
-                    <span className="col-span-3">Time Range (IST)</span>
-                    <span className="col-span-2">Nakshatra</span>
-                    <span className="col-span-1">NK</span>
-                    <span className="col-span-1">Sub</span>
-                    <span className="col-span-2">Sub-Sub</span>
-                  </div>
-                  {occurrences.map((occ, i) => (
-                    <div
-                      key={i}
-                      className="grid grid-cols-1 sm:grid-cols-12 gap-1 sm:gap-2 px-3 py-2.5 rounded border border-border/30 bg-muted/30 hover:border-amber-400/20 transition-colors text-xs"
-                      data-testid={`occurrence-row-${i}`}
-                    >
-                      <div className="sm:col-span-3 font-mono text-foreground/70">
-                        <span className="sm:hidden text-[9px] uppercase tracking-widest text-muted-foreground block mb-0.5">Date</span>
-                        {formatDateOnly(occ.start)}
-                      </div>
-                      <div className="sm:col-span-3 font-mono text-foreground/80">
-                        <span className="sm:hidden text-[9px] uppercase tracking-widest text-muted-foreground block mb-0.5">Time</span>
-                        <span className="text-amber-400/90">{formatTimeOnly(occ.start)}</span>
-                        <span className="text-muted-foreground mx-1">—</span>
-                        <span className="text-amber-400/90">{formatTimeOnly(occ.end)}</span>
-                      </div>
-                      <div className="sm:col-span-2 text-foreground/80">
-                        <span className="sm:hidden text-[9px] uppercase tracking-widest text-muted-foreground block mb-0.5">Nakshatra</span>
-                        {occ.nakshatraName}
-                      </div>
-                      <div className="sm:col-span-1 font-mono text-amber-400 font-bold">
-                        <span className="sm:hidden text-[9px] uppercase tracking-widest text-muted-foreground block mb-0.5">NK Lord</span>
-                        {occ.nakshatraLord}
-                      </div>
-                      <div className="sm:col-span-1 font-mono text-foreground/80">
-                        <span className="sm:hidden text-[9px] uppercase tracking-widest text-muted-foreground block mb-0.5">Sub</span>
-                        {occ.subLord}
-                      </div>
-                      <div className="sm:col-span-2 font-mono text-foreground/80">
-                        <span className="sm:hidden text-[9px] uppercase tracking-widest text-muted-foreground block mb-0.5">Sub-Sub</span>
-                        {occ.subSubLord}
-                      </div>
-                    </div>
+                <div>
+                  {PLANETS.map(p => (
+                    <PlanetCheckbox
+                      key={p}
+                      planet={p}
+                      checked={selNk.has(p)}
+                      onChange={togglePlanet(selNk, setSelNk)}
+                    />
                   ))}
+                </div>
+              </div>
+
+              {/* Sub Lord column */}
+              <div>
+                <div
+                  className="kp-label pb-2 mb-2"
+                  style={{ borderBottom: '1px solid hsl(222 28% 18%)', color: 'hsl(188 72% 50% / 0.7)' }}
+                >
+                  Sub Lord
+                </div>
+                <div>
+                  {PLANETS.map(p => (
+                    <PlanetCheckbox
+                      key={p}
+                      planet={p}
+                      checked={selSub.has(p)}
+                      onChange={togglePlanet(selSub, setSelSub)}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              {/* Sub-Sub Lord column */}
+              <div>
+                <div
+                  className="kp-label pb-2 mb-2"
+                  style={{ borderBottom: '1px solid hsl(222 28% 18%)', color: 'hsl(218 14% 58%)' }}
+                >
+                  Sub-Sub Lord
+                </div>
+                <div>
+                  {PLANETS.map(p => (
+                    <PlanetCheckbox
+                      key={p}
+                      planet={p}
+                      checked={selSS.has(p)}
+                      onChange={togglePlanet(selSS, setSelSS)}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Find button */}
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+              <button
+                onClick={handleFind}
+                disabled={finding || !hasSelection}
+                className="find-btn w-full sm:w-auto"
+                data-testid="button-find-occurrences"
+              >
+                {finding ? 'Computing…' : 'Find Next Occurrences'}
+              </button>
+
+              {hasSelection && (
+                <div
+                  className="text-xs flex flex-wrap gap-x-3 gap-y-1"
+                  style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'hsl(218 14% 50%)' }}
+                >
+                  {selNk.size > 0 && (
+                    <span>
+                      <span style={{ color: 'hsl(42 96% 60% / 0.7)' }}>NK:</span>{' '}
+                      {Array.from(selNk).map(p => PLANET_FULL[p]).join(', ')}
+                    </span>
+                  )}
+                  {selSub.size > 0 && (
+                    <span>
+                      <span style={{ color: 'hsl(188 72% 50% / 0.7)' }}>Sub:</span>{' '}
+                      {Array.from(selSub).map(p => PLANET_FULL[p]).join(', ')}
+                    </span>
+                  )}
+                  {selSS.size > 0 && (
+                    <span>
+                      <span style={{ color: 'hsl(218 14% 58%)' }}>Sub-Sub:</span>{' '}
+                      {Array.from(selSS).map(p => PLANET_FULL[p]).join(', ')}
+                    </span>
+                  )}
                 </div>
               )}
             </div>
-          )}
-        </div>
 
-        {/* Footer */}
-        <footer className="text-center py-2">
-          <p className="text-[10px] text-muted-foreground/50 font-mono tracking-wide">
-            KP STELLAR — Sidereal calculations using Lahiri ayanamsha · All computations client-side
-          </p>
-        </footer>
+            {/* Results — loading skeletons */}
+            {finding && (
+              <div className="space-y-2">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <Skeleton key={i} className="h-14 w-full" />
+                ))}
+              </div>
+            )}
 
+            {/* Results */}
+            {occurrences !== null && !finding && (
+              <div>
+                {occurrences.length === 0 ? (
+                  <div
+                    className="text-center py-10"
+                    style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'hsl(218 14% 44%)' }}
+                  >
+                    <div className="text-sm">No matching periods found within 30 days.</div>
+                    <div className="text-xs mt-1 opacity-60">Try a different combination of lords.</div>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <div
+                      className="text-xs pb-2"
+                      style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'hsl(218 14% 44%)' }}
+                    >
+                      {occurrences.length} period{occurrences.length !== 1 ? 's' : ''} found
+                    </div>
+
+                    {/* Table header (desktop) */}
+                    <div
+                      className="hidden sm:grid sm:grid-cols-12 gap-2 px-4 py-2 text-[9px] uppercase tracking-widest"
+                      style={{
+                        color: 'hsl(218 14% 40%)',
+                        borderBottom: '1px solid hsl(222 28% 16%)',
+                        fontFamily: 'Space Grotesk, sans-serif',
+                        fontWeight: 600,
+                        letterSpacing: '0.1em',
+                      }}
+                    >
+                      <span className="col-span-2">Date</span>
+                      <span className="col-span-4">Time Range (IST)</span>
+                      <span className="col-span-2">Nakshatra</span>
+                      <span className="col-span-2">NK Lord</span>
+                      <span className="col-span-1">Sub</span>
+                      <span className="col-span-1">Sub-Sub</span>
+                    </div>
+
+                    {occurrences.map((occ, i) => (
+                      <div
+                        key={i}
+                        className="occ-card grid grid-cols-1 sm:grid-cols-12 gap-1.5 sm:gap-2 sm:items-center"
+                        data-testid={`occurrence-row-${i}`}
+                      >
+                        {/* Date */}
+                        <div className="sm:col-span-2">
+                          <span
+                            className="sm:hidden kp-label block mb-0.5"
+                          >Date</span>
+                          <span
+                            className="kp-mono text-xs"
+                            style={{ color: 'hsl(218 20% 66%)' }}
+                          >
+                            {formatDateOnly(occ.start)}
+                          </span>
+                        </div>
+
+                        {/* Time range */}
+                        <div className="sm:col-span-4">
+                          <span className="sm:hidden kp-label block mb-0.5">Time</span>
+                          <span
+                            className="kp-mono text-xs amber-glow-sm"
+                            style={{ color: 'hsl(42 96% 60%)' }}
+                          >
+                            {formatTimeOnly(occ.start)}
+                          </span>
+                          <span
+                            className="kp-mono text-xs mx-2"
+                            style={{ color: 'hsl(218 14% 36%)' }}
+                          >—</span>
+                          <span
+                            className="kp-mono text-xs amber-glow-sm"
+                            style={{ color: 'hsl(42 96% 60%)' }}
+                          >
+                            {formatTimeOnly(occ.end)}
+                          </span>
+                        </div>
+
+                        {/* Nakshatra name */}
+                        <div className="sm:col-span-2">
+                          <span className="sm:hidden kp-label block mb-0.5">Nakshatra</span>
+                          <span
+                            className="text-xs"
+                            style={{ fontFamily: 'Space Grotesk, sans-serif', color: 'hsl(218 20% 76%)' }}
+                          >
+                            {occ.nakshatraName}
+                          </span>
+                        </div>
+
+                        {/* NK Lord */}
+                        <div className="sm:col-span-2">
+                          <span className="sm:hidden kp-label block mb-0.5">NK Lord</span>
+                          <span
+                            className="kp-mono text-xs font-bold"
+                            style={{ color: 'hsl(42 96% 60%)' }}
+                          >
+                            {PLANET_FULL[occ.nakshatraLord]}
+                          </span>
+                        </div>
+
+                        {/* Sub Lord */}
+                        <div className="sm:col-span-1">
+                          <span className="sm:hidden kp-label block mb-0.5">Sub</span>
+                          <span
+                            className="kp-mono text-xs"
+                            style={{ color: 'hsl(188 72% 52%)' }}
+                          >
+                            {PLANET_FULL[occ.subLord]}
+                          </span>
+                        </div>
+
+                        {/* Sub-Sub Lord */}
+                        <div className="sm:col-span-1">
+                          <span className="sm:hidden kp-label block mb-0.5">Sub-Sub</span>
+                          <span
+                            className="kp-mono text-xs"
+                            style={{ color: 'hsl(218 20% 62%)' }}
+                          >
+                            {PLANET_FULL[occ.subSubLord]}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* ── Footer ── */}
+          <footer className="text-center py-3">
+            <p
+              className="kp-mono text-[10px] tracking-widest"
+              style={{ color: 'hsl(218 14% 32%)', letterSpacing: '0.12em' }}
+            >
+              KP STELLAR · Sidereal · Lahiri Ayanamsha · Client-side
+            </p>
+          </footer>
+
+        </main>
       </div>
     </div>
   );
